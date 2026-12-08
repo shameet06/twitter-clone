@@ -59,7 +59,7 @@ def create_app(database_path="social.db"):
     @app.get("/login")
     def login(request: Request):
         return templates.TemplateResponse(request=request, name="login.html")
-
+    
     @app.get("/logout")
     def logout(request: Request):
         return templates.TemplateResponse(request=request, name="logout.html")
