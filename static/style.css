@@ -1,0 +1,13 @@
+body {
+    font-family: system-ui, 'Times New Roman', Times, serif;
+  }
+  
+nav {
+    font-family: 'Times New Roman', Times, serif;
+    font-style: bold;
+  }
+  
+article {
+  font-family: 'Times New Roman', Times, serif;
+  border-top: 1px solid teal;
+  }
