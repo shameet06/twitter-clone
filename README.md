@@ -2,7 +2,7 @@
 
 Follow the [lab instructions](https://csci40.rtealwitter.com/backend/lab.html).
 
-# CS40 Chat
+# CS40 Class Chat
 
 A message board for people to communicate
 and share fun updates
