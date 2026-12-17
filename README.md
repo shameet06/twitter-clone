@@ -9,7 +9,7 @@ and share fun updates
 
 ## Website
 
-Render URL 
+https://twitter-clone-ad2g.onrender.com/
 
 ## Features
 
