@@ -1,12 +1,8 @@
 from pathlib import Path
 import sqlite3
 from contextlib import closing
-from pwdlib import PasswordHash
 
-passwords = PasswordHash.recommended()
-
-
-def initialize_database(database_path="social.db"):
+def initialize_database(database_path="passwords.db"):
     database = Path(database_path)
     new = not database.exists()
 
@@ -24,17 +20,7 @@ def initialize_database(database_path="social.db"):
             )
         """)
 
-        rows = db.execute("""
-            SELECT id, password FROM users
-            WHERE password NOT LIKE '$argon2%'
-        """).fetchall()
-
-        for user_id, password in rows:
-            db.execute("UPDATE users SET password = ? WHERE id = ?",
-                       [passwords.hash(password), user_id])
-
         db.commit()
-
 
 if __name__ == "__main__":
     initialize_database()

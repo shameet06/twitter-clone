@@ -8,7 +8,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markdown_it import MarkdownIt
-from db_create import initialize_database, passwords
+from db_create import initialize_database
 
 HERE = Path(__file__).resolve().parent
 
@@ -25,7 +25,7 @@ def connect(request):
         connection.close()
 
 
-def create_app(database_path="social.db"):
+def create_app(database_path="passwords.db"):
     # Initialization waits until the server or TestClient starts this app.
     # Importing this module does not open the normal database.
     @asynccontextmanager
@@ -45,23 +45,20 @@ def create_app(database_path="social.db"):
     sessions = {}
 
     markdown = MarkdownIt("commonmark", {"html": False}).disable("image")
-    templates.env.filters["markdown"] = markdown.render
 
     def current_user(request):
         return sessions.get(request.cookies.get("session"))
 
-    def page(request, name, **context):
-        context["user_id"] = current_user(request)
-        return templates.TemplateResponse(
-            request=request, name=name, context=context
-        )
+    def page(request, name, error="", messages=None, replies=None, q=""):
+        context = { "user_id": current_user(request), "error": error, "messages": messages, "replies": replies, "q": q, "markdown": markdown}
+
+        return templates.TemplateResponse(request=request, name=name, context=context )
 
     @app.get("/")
     def home(request: Request, q: str = ""):
         with connect(request) as db:
             messages = db.execute("""
-                SELECT messages.id, messages.message,
-                       messages.created_at, users.username, users.age
+                SELECT messages.id, messages.message, messages.created_at, users.username, users.age
                 FROM messages
                 JOIN users ON messages.sender_id = users.id
                 WHERE messages.message LIKE ?
@@ -72,8 +69,7 @@ def create_app(database_path="social.db"):
                 SELECT replies.message_id, replies.reply, users.username
                 FROM replies
                 JOIN users ON replies.sender_id = users.id
-                ORDER BY replies.id
-            """).fetchall()
+                ORDER BY replies.id""").fetchall()
 
         return page(request, "index.html",
                     messages=messages, replies=replies, q=q)
@@ -85,30 +81,25 @@ def create_app(database_path="social.db"):
     @app.post("/create_user")
     def signup(request: Request, username: str = Form(""),
                password: str = Form(""), confirm: str = Form("")):
+    
 
         username = username.strip()
 
         if not username or not password:
-            return page(request, "create_user.html",
-                        error="Enter a username and password.")
+            return page(request, "create_user.html", error="Enter a username and password.")
 
         if password != confirm:
-            return page(request, "create_user.html",
-                        error="Passwords do not match.")
+            return page(request, "create_user.html", error="Passwords do not match.")
 
-        try:
-            with connect(request) as db:
-                db.execute("""
-                    INSERT INTO users (username, password)
-                    VALUES (?, ?)
-                """, [username, passwords.hash(password)])
+        with connect(request) as db:
+            existing = db.execute("SELECT id FROM users WHERE username = ?", [username]).fetchone()
 
-        except sqlite3.IntegrityError:
-            return page(request, "create_user.html",
-                        error="Username already taken.")
+            if existing is not None:
+                return page(request, "create_user.html", error="Username already taken.")
 
+            db.execute("INSERT INTO users (username, password) VALUES (?, ?)",[username, password])
         return RedirectResponse("/login", status_code=303)
-
+    
     @app.get("/login")
     def login_form(request: Request):
         return page(request, "login.html")
@@ -119,24 +110,27 @@ def create_app(database_path="social.db"):
 
         with connect(request) as db:
             user = db.execute("""
-                SELECT id, password FROM users
-                WHERE username = ?
-            """, [username.strip()]).fetchone()
+                SELECT id FROM users
+                WHERE username = ? AND password = ?
+            """, [username.strip(), password]).fetchone()
 
-        if not user or not passwords.verify(password, user["password"]):
-            return page(request, "login.html",
-                        error="Incorrect username or password.")
+        if user is None:
+            return page(request, "login.html", error="Incorrect username or password.")
 
         token = secrets.token_urlsafe(32)
         sessions[token] = user["id"]
 
         response = RedirectResponse("/", status_code=303)
         response.set_cookie("session", token, httponly=True)
+
         return response
 
     @app.get("/logout")
     def logout(request: Request):
-        sessions.pop(request.cookies.get("session"), None)
+        token = request.cookies.get("session")
+
+        if token in sessions:
+            del sessions[token]
 
         response = RedirectResponse("/", status_code=303)
         response.delete_cookie("session")

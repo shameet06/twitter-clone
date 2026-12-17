@@ -15,8 +15,8 @@
 
             <p><strong>{{ post.username }}</strong></p>
 
-            {{ post.message | markdown | safe }}
-
+            {{ markdown.render(post.message) | safe }}
+            
             <time datetime="{{ post.created_at }}">
                 {{ post.created_at }}
             </time>
