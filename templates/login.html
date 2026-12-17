@@ -1,5 +1,11 @@
 {% extends "base.html" %}
 
 {% block content %}
-  <h2>Login</h2>
+    <h2>Login</h2>
+
+    <form method="post" action="/login">
+        <p>Username <input name="username" required></p>
+        <p>Password <input type="password" name="password" required></p>
+        <button>Login</button>
+    </form>
 {% endblock %}

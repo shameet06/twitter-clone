@@ -1,13 +1,42 @@
 {% extends "base.html" %}
-{% block content %}
-  <h2>Home</h2>
-  <img src= "/static/login.jpg" width="64" height="64" alt="Image of a login icon">
 
-  {% for post in messages %}
-    <article data-message-id="{{ post.id }}">
-      <p><strong>{{ post.username }}</strong> · Age {{ post.age }}</p>
-      <p>{{ post.message }}</p>
-      <time datetime="{{ post.created_at }}">{{ post.created_at }}</time>
-    </article>
-  {% endfor %}
+{% block content %}
+    <h2>Home</h2>
+
+    <img src="/static/Chat.png" width="200" height="150" alt="Mock logo for the twitter clone">
+
+    <form method="get" action="/">
+        <input name="q" value="{{ q }}">
+        <button>Search</button>
+    </form>
+
+    {% for post in messages %}
+        <article data-message-id="{{ post.id }}">
+
+            <p><strong>{{ post.username }}</strong></p>
+
+            {{ post.message | markdown | safe }}
+
+            <time datetime="{{ post.created_at }}">
+                {{ post.created_at }}
+            </time>
+
+            {% for item in replies if item.message_id == post.id %}
+                <blockquote>
+                    <strong>{{ item.username }}</strong>
+                    {{ item.reply }}
+                </blockquote>
+            {% endfor %}
+
+            {% if user_id %}
+                <form method="post" action="/reply/{{ post.id }}">
+                    <input name="reply" required>
+                    <button>Reply</button>
+                </form>
+            {% endif %}
+
+        </article>
+    {% else %}
+        <p>No matching posts.</p>
+    {% endfor %}
 {% endblock %}
